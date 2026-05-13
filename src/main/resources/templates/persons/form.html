@@ -37,8 +37,9 @@
             </div>
             <div class="mb-3">
                 <label class="form-label" for="repairRole">Repair role</label>
-                <select class="form-select" id="repairRole" th:field="*{repairRole}" required>
-                    <option th:each="r : ${roles}" th:value="${r}" th:text="${r}"></option>
+                <select class="form-select" id="repairRole" name="repairRole" required>
+                    <option th:each="r : ${roles}" th:value="${r}" th:text="${r}"
+                            th:selected="${r == selectedRepairRole}"></option>
                 </select>
             </div>
             <button type="submit" class="btn btn-primary" th:text="${mode == 'add'} ? 'Create' : 'Save'"></button>

@@ -48,6 +48,7 @@ public class PersonController {
         }
         model.addAttribute("person", new Person());
         model.addAttribute("roles", PersonRepairRole.values());
+        model.addAttribute("selectedRepairRole", PersonRepairRole.VEHICLE_INTAKE);
         model.addAttribute("mode", "add");
         return "persons/form";
     }
@@ -55,17 +56,19 @@ public class PersonController {
     @PostMapping("/add")
     public String add(Model model,
                       @ModelAttribute Person person,
-                      @RequestParam("password") String password) {
+                      @RequestParam("password") String password,
+                      @RequestParam("repairRole") PersonRepairRole repairRole) {
         Person me = currentPersonService.requireCurrentPerson();
         if (!repairPermissionService.canManagePersons(me)) {
             model.addAttribute("message", "Only administrators can manage persons.");
             return "no-access";
         }
         try {
-            personService.saveNew(person, password, person.getRepairRole());
+            personService.saveNew(person, password, repairRole);
         } catch (RuntimeException ex) {
             model.addAttribute("errorMsg", ex.getMessage());
             model.addAttribute("roles", PersonRepairRole.values());
+            model.addAttribute("selectedRepairRole", repairRole);
             model.addAttribute("mode", "add");
             return "persons/form";
         }
@@ -85,6 +88,8 @@ public class PersonController {
         }
         model.addAttribute("person", person.get());
         model.addAttribute("roles", PersonRepairRole.values());
+        model.addAttribute("selectedRepairRole",
+                Optional.ofNullable(person.get().getRepairRole()).orElse(PersonRepairRole.VEHICLE_INTAKE));
         model.addAttribute("mode", "edit");
         return "persons/form";
     }
@@ -93,7 +98,8 @@ public class PersonController {
     public String update(Model model,
                          @PathVariable Long id,
                          @ModelAttribute Person person,
-                         @RequestParam(value = "newPassword", required = false) String newPassword) {
+                         @RequestParam(value = "newPassword", required = false) String newPassword,
+                         @RequestParam("repairRole") PersonRepairRole repairRole) {
         Person me = currentPersonService.requireCurrentPerson();
         if (!repairPermissionService.canManagePersons(me)) {
             model.addAttribute("message", "Only administrators can manage persons.");
@@ -101,10 +107,11 @@ public class PersonController {
         }
         person.setId(id);
         try {
-            personService.updateExisting(person, newPassword, person.getRepairRole());
+            personService.updateExisting(person, newPassword, repairRole);
         } catch (RuntimeException ex) {
             model.addAttribute("errorMsg", ex.getMessage());
             model.addAttribute("roles", PersonRepairRole.values());
+            model.addAttribute("selectedRepairRole", repairRole);
             model.addAttribute("mode", "edit");
             return "persons/form";
         }

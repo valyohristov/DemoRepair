@@ -21,17 +21,19 @@ public class Person {
     @Column(name = "password_hash")
     private String passwordHash;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "repair_role", nullable = false, length = 64)
-    private PersonRepairRole repairRole = PersonRepairRole.VEHICLE_INTAKE;
+    @OneToOne(mappedBy = "person",
+            cascade = CascadeType.ALL,
+            orphanRemoval = true,
+            optional = true,
+            fetch = FetchType.EAGER)
+    private PersonRoleAssignment roleAssignment;
 
     public Person() {}
 
-    public Person(String firstName, String lastName, String email, PersonRepairRole repairRole) {
+    public Person(String firstName, String lastName, String email) {
         this.firstName = firstName;
         this.lastName = lastName;
         this.email = email;
-        this.repairRole = repairRole;
     }
 
     public Long getId() {
@@ -74,12 +76,20 @@ public class Person {
         this.passwordHash = passwordHash;
     }
 
-    public PersonRepairRole getRepairRole() {
-        return repairRole;
+    public PersonRoleAssignment getRoleAssignment() {
+        return roleAssignment;
     }
 
-    public void setRepairRole(PersonRepairRole repairRole) {
-        this.repairRole = repairRole;
+    public void setRoleAssignment(PersonRoleAssignment roleAssignment) {
+        this.roleAssignment = roleAssignment;
+    }
+
+    /** Application role; persisted in {@link PersonRoleAssignment} / {@link RepairRoleDefinition}. */
+    public PersonRepairRole getRepairRole() {
+        if (roleAssignment == null || roleAssignment.getRole() == null) {
+            return null;
+        }
+        return PersonRepairRole.valueOf(roleAssignment.getRole().getCode());
     }
 
     public String getFullName() {
