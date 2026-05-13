@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title th:text="${mode == 'add'} ? 'Add person' : 'Edit person'">Person</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+</head>
+<body class="bg-light">
+<div class="container mt-4" style="max-width:560px;">
+    <div th:replace="~{fragments/nav :: nav ('persons')}"></div>
+    <h1 class="h4 mb-3" th:text="${mode == 'add'} ? 'Add person' : 'Edit person'">Person</h1>
+    <div th:if="${errorMsg}" class="alert alert-danger" th:text="${errorMsg}"></div>
+    <form th:action="${mode == 'add'} ? @{/persons/add} : @{'/persons/edit/' + ${person.id}}"
+          method="post" class="card shadow-sm"
+          th:object="${person}">
+        <div class="card-body">
+            <div th:replace="~{fragments/csrf :: csrfInput}"></div>
+            <div class="mb-3">
+                <label class="form-label" for="firstName">First name</label>
+                <input class="form-control" id="firstName" th:field="*{firstName}" required maxlength="255">
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="lastName">Last name</label>
+                <input class="form-control" id="lastName" th:field="*{lastName}" required maxlength="255">
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="email">Email (login)</label>
+                <input class="form-control" id="email" th:field="*{email}" required type="email" maxlength="255">
+            </div>
+            <div class="mb-3" th:if="${mode == 'add'}">
+                <label class="form-label" for="password">Password</label>
+                <input class="form-control" id="password" name="password" type="password" required autocomplete="new-password">
+            </div>
+            <div class="mb-3" th:if="${mode == 'edit'}">
+                <label class="form-label" for="newPassword">New password (leave blank to keep)</label>
+                <input class="form-control" id="newPassword" name="newPassword" type="password" autocomplete="new-password">
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="repairRole">Repair role</label>
+                <select class="form-select" id="repairRole" th:field="*{repairRole}" required>
+                    <option th:each="r : ${roles}" th:value="${r}" th:text="${r}"></option>
+                </select>
+            </div>
+            <button type="submit" class="btn btn-primary" th:text="${mode == 'add'} ? 'Create' : 'Save'"></button>
+            <a th:href="@{/persons}" class="btn btn-outline-secondary">Cancel</a>
+        </div>
+    </form>
+</body>
+</html>

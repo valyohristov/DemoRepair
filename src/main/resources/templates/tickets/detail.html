@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title th:text="'Ticket #' + ${ticket.id}">Ticket</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+</head>
+<body class="bg-light">
+<div class="container mt-4">
+    <div th:replace="~{fragments/nav :: nav ('tickets')}"></div>
+    <div th:if="${successMsg}" class="alert alert-success" th:text="${successMsg}"></div>
+    <div th:if="${errorMsg}" class="alert alert-danger" th:text="${errorMsg}"></div>
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+        <h1 class="h4 mb-0" th:text="'Ticket #' + ${ticket.id}">#</h1>
+        <span th:switch="${ticket.status.name()}">
+                        <span th:case="'SUBMITTED'" class="badge text-bg-warning">Submitted</span>
+                        <span th:case="'AWAITING_ACCEPTANCE'" class="badge text-bg-info">Awaiting acceptance</span>
+                        <span th:case="'ACCEPTED'" class="badge text-bg-success">Accepted</span>
+                    </span>
+    </div>
+    <dl class="row">
+        <dt class="col-sm-3">Vehicle</dt>
+        <dd class="col-sm-9" th:text="${ticket.vehicleIdentifier}">VH</dd>
+        <dt class="col-sm-3">Problem</dt>
+        <dd class="col-sm-9" th:text="${ticket.problemDescription}">—</dd>
+        <dt class="col-sm-3">Registered by</dt>
+        <dd class="col-sm-9" th:text="${ticket.submittedBy.fullName}">—</dd>
+    </dl>
+
+    <div th:if="${ticket.declinedAt != null && ticket.status.name() == 'SUBMITTED'}" class="card mb-3 border-secondary">
+        <div class="card-header">Returned for rework</div>
+        <div class="card-body">
+            <p class="mb-1 small text-muted"
+               th:text="${(ticket.declinedBy != null ? ticket.declinedBy.fullName : '?') + ' · ' + ticket.declinedAt}">
+            </p>
+            <p class="mb-0" th:text="${ticket.declineNote}">reason</p>
+        </div>
+    </div>
+
+    <div th:if="${ticket.completionReportedAt != null}" class="card mb-3">
+        <div class="card-header">Repair completion report</div>
+        <div class="card-body">
+            <p class="mb-1 small text-muted"
+               th:text="${(ticket.completionReportedBy != null ? ticket.completionReportedBy.fullName : '?') + ' · ' + ticket.completionReportedAt}">
+            </p>
+            <p class="mb-0" th:text="${ticket.completionNote}">notes</p>
+        </div>
+    </div>
+
+    <div th:if="${ticket.acceptedAt != null}" class="card mb-3">
+        <div class="card-header">Acceptance</div>
+        <div class="card-body">
+            <p class="mb-1 small text-muted"
+               th:text="${(ticket.acceptedBy != null ? ticket.acceptedBy.fullName : '?') + ' · ' + ticket.acceptedAt}">
+            </p>
+            <p class="mb-0" th:text="${ticket.acceptanceNote}">notes</p>
+        </div>
+    </div>
+
+    <div th:if="${canReportCompletion}" class="card mb-3 border-primary">
+        <div class="card-header">Report repair completed</div>
+        <div class="card-body">
+            <form th:action="@{'/tickets/' + ${ticket.id} + '/report-completion'}" method="post">
+                <div th:replace="~{fragments/csrf :: csrfInput}"></div>
+                <div class="mb-3">
+                    <label class="form-label" for="completionNote">Completion notes (optional)</label>
+                    <textarea class="form-control" id="completionNote" name="completionNote" rows="3" maxlength="2000"></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary">Mark completed (pending acceptance)</button>
+            </form>
+        </div>
+    </div>
+
+    <div th:if="${canAccept || canDecline}" class="row g-3 mb-3">
+        <div th:class="${canAccept && canDecline} ? 'col-md-6' : 'col-12'" th:if="${canAccept}">
+            <div class="card h-100 border-success">
+                <div class="card-header">Accept repair</div>
+                <div class="card-body">
+                    <form th:action="@{'/tickets/' + ${ticket.id} + '/accept'}" method="post">
+                        <div th:replace="~{fragments/csrf :: csrfInput}"></div>
+                        <div class="mb-3">
+                            <label class="form-label" for="acceptanceNote">Acceptance notes (optional)</label>
+                            <textarea class="form-control" id="acceptanceNote" name="acceptanceNote" rows="3" maxlength="2000"></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-success">Accept repair</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        <div th:class="${canAccept && canDecline} ? 'col-md-6' : 'col-12'" th:if="${canDecline}">
+            <div class="card h-100 border-warning">
+                <div class="card-header">Decline — send back to repair</div>
+                <div class="card-body">
+                    <p class="small text-muted">Status becomes <strong>Submitted</strong> so the completion reporter can fix the work and report completion again.</p>
+                    <form th:action="@{'/tickets/' + ${ticket.id} + '/decline'}" method="post">
+                        <div th:replace="~{fragments/csrf :: csrfInput}"></div>
+                        <div class="mb-3">
+                            <label class="form-label" for="declineNote">Reason (required)</label>
+                            <textarea class="form-control" id="declineNote" name="declineNote" rows="3" maxlength="2000" required
+                                      placeholder="What still needs to be fixed?"></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-warning">Decline and return to repair</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <a th:href="@{/tickets}" class="btn btn-outline-secondary">Back to list</a>
+</div>
+</body>
+</html>
