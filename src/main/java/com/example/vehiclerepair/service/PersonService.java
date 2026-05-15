@@ -71,6 +71,8 @@ public class PersonService {
         }
 
         existing.getRoleAssignments().clear();
+        // Flush so DELETEs on vr_person_roles run before we INSERT replacements (unique person_id + role_id).
+        personRepository.flush();
         applyRoles(existing, roles);
         personRepository.save(existing);
     }
