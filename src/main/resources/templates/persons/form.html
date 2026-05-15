@@ -36,11 +36,12 @@
                 <input class="form-control" id="newPassword" name="newPassword" type="password" autocomplete="new-password">
             </div>
             <div class="mb-3">
-                <label class="form-label" for="repairRole">Repair role</label>
-                <select class="form-select" id="repairRole" name="repairRole" required>
+                <label class="form-label" for="repairRoles">Repair roles</label>
+                <select class="form-select" id="repairRoles" name="repairRoles" multiple size="4">
                     <option th:each="r : ${roles}" th:value="${r}" th:text="${r}"
-                            th:selected="${r == selectedRepairRole}"></option>
+                            th:selected="${selectedRepairRoles.contains(r)}"></option>
                 </select>
+                <div class="form-text">Hold Ctrl (Windows/Linux) or Cmd (Mac) to select more than one role.</div>
             </div>
             <button type="submit" class="btn btn-primary" th:text="${mode == 'add'} ? 'Create' : 'Save'"></button>
             <a th:href="@{/persons}" class="btn btn-outline-secondary">Cancel</a>

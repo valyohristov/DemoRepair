@@ -15,44 +15,52 @@ public class RepairPermissionService {
     }
 
     public boolean canManagePersons(Person person) {
-        return person.getRepairRole() == PersonRepairRole.ADMIN;
+        return person.hasRepairRole(PersonRepairRole.ADMIN);
     }
 
     public boolean canRegisterVehicleRepair(Person person) {
-        return person.getRepairRole() == PersonRepairRole.VEHICLE_INTAKE || person.getRepairRole() == PersonRepairRole.ADMIN;
+        return person.hasRepairRole(PersonRepairRole.VEHICLE_INTAKE)
+               || person.hasRepairRole(PersonRepairRole.ADMIN);
     }
 
     public boolean canViewTicketDetail(Person person, RepairTicket ticket) {
-        return switch (person.getRepairRole()) {
-            case ADMIN -> true;
-            case VEHICLE_INTAKE -> ticket.getSubmittedBy().getId().equals(person.getId());
-            case REPAIR_COMPLETION_REPORTER -> ticket.getStatus() == RepairTicketStatus.SUBMITTED;
-            case REPAIR_ACCEPTOR -> ticket.getStatus() == RepairTicketStatus.AWAITING_ACCEPTANCE
-                    && ticket.getCompletionReportedAt() != null;
-        };
+        if (person.hasRepairRole(PersonRepairRole.ADMIN)) {
+            return true;
+        }
+        if (person.hasRepairRole(PersonRepairRole.VEHICLE_INTAKE)
+                && ticket.getSubmittedBy().getId().equals(person.getId())) {
+            return true;
+        }
+        if (person.hasRepairRole(PersonRepairRole.REPAIR_COMPLETION_REPORTER)
+                && ticket.getStatus() == RepairTicketStatus.SUBMITTED) {
+            return true;
+        }
+        return person.hasRepairRole(PersonRepairRole.REPAIR_ACCEPTOR)
+                && ticket.getStatus() == RepairTicketStatus.AWAITING_ACCEPTANCE
+                && ticket.getCompletionReportedAt() != null;
     }
 
     public boolean canReportCompletion(Person person, RepairTicket ticket) {
         if (ticket.getStatus() != RepairTicketStatus.SUBMITTED) {
             return false;
         }
-        return person.getRepairRole() == PersonRepairRole.REPAIR_COMPLETION_REPORTER
-               || person.getRepairRole() == PersonRepairRole.ADMIN;
+        return person.hasRepairRole(PersonRepairRole.REPAIR_COMPLETION_REPORTER)
+               || person.hasRepairRole(PersonRepairRole.ADMIN);
     }
 
     public boolean canAcceptRepair(Person person, RepairTicket ticket) {
         if (ticket.getStatus() != RepairTicketStatus.AWAITING_ACCEPTANCE || ticket.getCompletionReportedAt() == null) {
             return false;
         }
-        return person.getRepairRole() == PersonRepairRole.REPAIR_ACCEPTOR
-               || person.getRepairRole() == PersonRepairRole.ADMIN;
+        return person.hasRepairRole(PersonRepairRole.REPAIR_ACCEPTOR)
+               || person.hasRepairRole(PersonRepairRole.ADMIN);
     }
 
     public boolean canDeclineRepair(Person person, RepairTicket ticket) {
         if (ticket.getStatus() != RepairTicketStatus.AWAITING_ACCEPTANCE || ticket.getCompletionReportedAt() == null) {
             return false;
         }
-        return person.getRepairRole() == PersonRepairRole.REPAIR_ACCEPTOR
-               || person.getRepairRole() == PersonRepairRole.ADMIN;
+        return person.hasRepairRole(PersonRepairRole.REPAIR_ACCEPTOR)
+               || person.hasRepairRole(PersonRepairRole.ADMIN);
     }
 }

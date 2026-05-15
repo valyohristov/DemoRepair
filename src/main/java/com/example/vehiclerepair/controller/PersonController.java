@@ -9,7 +9,10 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 @Controller
 @RequestMapping("/persons")
@@ -48,7 +51,7 @@ public class PersonController {
         }
         model.addAttribute("person", new Person());
         model.addAttribute("roles", PersonRepairRole.values());
-        model.addAttribute("selectedRepairRole", PersonRepairRole.VEHICLE_INTAKE);
+        model.addAttribute("selectedRepairRoles", Set.of(PersonRepairRole.VEHICLE_INTAKE));
         model.addAttribute("mode", "add");
         return "persons/form";
     }
@@ -57,18 +60,22 @@ public class PersonController {
     public String add(Model model,
                       @ModelAttribute Person person,
                       @RequestParam("password") String password,
-                      @RequestParam("repairRole") PersonRepairRole repairRole) {
+                      @RequestParam(name = "repairRoles", required = false) List<PersonRepairRole> repairRolesList) {
         Person me = currentPersonService.requireCurrentPerson();
         if (!repairPermissionService.canManagePersons(me)) {
             model.addAttribute("message", "Only administrators can manage persons.");
             return "no-access";
         }
+        Set<PersonRepairRole> repairRoles = repairRolesList == null
+                ? Set.of()
+                : new LinkedHashSet<>(repairRolesList);
         try {
-            personService.saveNew(person, password, repairRole);
+            personService.saveNew(person, password, repairRoles);
         } catch (RuntimeException ex) {
             model.addAttribute("errorMsg", ex.getMessage());
             model.addAttribute("roles", PersonRepairRole.values());
-            model.addAttribute("selectedRepairRole", repairRole);
+            model.addAttribute("selectedRepairRoles",
+                    repairRoles.isEmpty() ? Set.of(PersonRepairRole.VEHICLE_INTAKE) : repairRoles);
             model.addAttribute("mode", "add");
             return "persons/form";
         }
@@ -88,8 +95,9 @@ public class PersonController {
         }
         model.addAttribute("person", person.get());
         model.addAttribute("roles", PersonRepairRole.values());
-        model.addAttribute("selectedRepairRole",
-                Optional.ofNullable(person.get().getRepairRole()).orElse(PersonRepairRole.VEHICLE_INTAKE));
+        Set<PersonRepairRole> current = person.get().getRepairRoles();
+        model.addAttribute("selectedRepairRoles",
+                current.isEmpty() ? Set.of(PersonRepairRole.VEHICLE_INTAKE) : current);
         model.addAttribute("mode", "edit");
         return "persons/form";
     }
@@ -99,19 +107,23 @@ public class PersonController {
                          @PathVariable Long id,
                          @ModelAttribute Person person,
                          @RequestParam(value = "newPassword", required = false) String newPassword,
-                         @RequestParam("repairRole") PersonRepairRole repairRole) {
+                         @RequestParam(name = "repairRoles", required = false) List<PersonRepairRole> repairRolesList) {
         Person me = currentPersonService.requireCurrentPerson();
         if (!repairPermissionService.canManagePersons(me)) {
             model.addAttribute("message", "Only administrators can manage persons.");
             return "no-access";
         }
         person.setId(id);
+        Set<PersonRepairRole> repairRoles = repairRolesList == null
+                ? Set.of()
+                : new LinkedHashSet<>(repairRolesList);
         try {
-            personService.updateExisting(person, newPassword, repairRole);
+            personService.updateExisting(person, newPassword, repairRoles);
         } catch (RuntimeException ex) {
             model.addAttribute("errorMsg", ex.getMessage());
             model.addAttribute("roles", PersonRepairRole.values());
-            model.addAttribute("selectedRepairRole", repairRole);
+            model.addAttribute("selectedRepairRoles",
+                    repairRoles.isEmpty() ? Set.of(PersonRepairRole.VEHICLE_INTAKE) : repairRoles);
             model.addAttribute("mode", "edit");
             return "persons/form";
         }

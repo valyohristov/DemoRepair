@@ -30,7 +30,7 @@ public class RepairTicketController {
     public String list(Model model) {
         Person me = currentPersonService.requireCurrentPerson();
         model.addAttribute("tickets", repairTicketService.listVisibleTickets(me));
-        model.addAttribute("roleLabel", me.getRepairRole().name());
+        model.addAttribute("roleLabel", me.getRepairRolesLabel());
         return "tickets/index";
     }
 

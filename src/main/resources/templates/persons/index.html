@@ -18,7 +18,7 @@
             <tr>
                 <th>Name</th>
                 <th>Email</th>
-                <th>Role</th>
+                <th>Roles</th>
                 <th></th>
             </tr>
             </thead>
@@ -26,7 +26,7 @@
             <tr th:each="p : ${persons}">
                 <td th:text="${p.fullName}">Name</td>
                 <td th:text="${p.email}">email</td>
-                <td th:text="${p.repairRole}">ROLE</td>
+                <td th:text="${p.repairRolesLabel}">ROLES</td>
                 <td class="text-end">
                     <a th:href="@{'/persons/edit/' + ${p.id}}" class="btn btn-sm btn-outline-primary">Edit</a>
                     <a th:href="@{'/persons/delete/' + ${p.id}}" class="btn btn-sm btn-outline-danger"

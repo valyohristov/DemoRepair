@@ -1,6 +1,7 @@
 package com.example.vehiclerepair.service;
 
 import com.example.vehiclerepair.model.Person;
+import com.example.vehiclerepair.model.PersonRepairRole;
 import com.example.vehiclerepair.model.RepairTicket;
 import com.example.vehiclerepair.model.RepairTicketStatus;
 import com.example.vehiclerepair.repository.RepairTicketRepository;
@@ -8,7 +9,10 @@ import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 @Service
@@ -24,13 +28,29 @@ public class RepairTicketService {
     }
 
     public List<RepairTicket> listVisibleTickets(Person viewer) {
-        return switch (viewer.getRepairRole()) {
-            case ADMIN -> repairTicketRepository.findAllByOrderByIdDesc();
-            case VEHICLE_INTAKE -> repairTicketRepository.findBySubmittedBy_IdOrderByIdDesc(viewer.getId());
-            case REPAIR_COMPLETION_REPORTER -> repairTicketRepository.findByStatusOrderByIdDesc(RepairTicketStatus.SUBMITTED);
-            case REPAIR_ACCEPTOR -> repairTicketRepository.findByStatusAndCompletionReportedAtIsNotNullOrderByIdDesc(
-                    RepairTicketStatus.AWAITING_ACCEPTANCE);
-        };
+        if (viewer.hasRepairRole(PersonRepairRole.ADMIN)) {
+            return repairTicketRepository.findAllByOrderByIdDesc();
+        }
+        Map<Long, RepairTicket> merged = new LinkedHashMap<>();
+        if (viewer.hasRepairRole(PersonRepairRole.VEHICLE_INTAKE)) {
+            for (RepairTicket t : repairTicketRepository.findBySubmittedBy_IdOrderByIdDesc(viewer.getId())) {
+                merged.put(t.getId(), t);
+            }
+        }
+        if (viewer.hasRepairRole(PersonRepairRole.REPAIR_COMPLETION_REPORTER)) {
+            for (RepairTicket t : repairTicketRepository.findByStatusOrderByIdDesc(RepairTicketStatus.SUBMITTED)) {
+                merged.put(t.getId(), t);
+            }
+        }
+        if (viewer.hasRepairRole(PersonRepairRole.REPAIR_ACCEPTOR)) {
+            for (RepairTicket t : repairTicketRepository.findByStatusAndCompletionReportedAtIsNotNullOrderByIdDesc(
+                    RepairTicketStatus.AWAITING_ACCEPTANCE)) {
+                merged.put(t.getId(), t);
+            }
+        }
+        return merged.values().stream()
+                .sorted(Comparator.comparing(RepairTicket::getId).reversed())
+                .toList();
     }
 
     public Optional<RepairTicket> getByIdForViewer(Long id, Person viewer) {

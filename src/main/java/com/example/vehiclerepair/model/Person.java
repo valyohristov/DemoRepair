@@ -2,6 +2,9 @@ package com.example.vehiclerepair.model;
 
 import jakarta.persistence.*;
 
+import java.util.*;
+import java.util.stream.Collectors;
+
 @Entity
 @Table(name = "vr_persons")
 public class Person {
@@ -21,12 +24,12 @@ public class Person {
     @Column(name = "password_hash")
     private String passwordHash;
 
-    @OneToOne(mappedBy = "person",
+    @OneToMany(mappedBy = "person",
             cascade = CascadeType.ALL,
             orphanRemoval = true,
-            optional = true,
             fetch = FetchType.EAGER)
-    private PersonRoleAssignment roleAssignment;
+    @OrderBy("id")
+    private Set<PersonRoleAssignment> roleAssignments = new LinkedHashSet<>();
 
     public Person() {}
 
@@ -76,20 +79,39 @@ public class Person {
         this.passwordHash = passwordHash;
     }
 
-    public PersonRoleAssignment getRoleAssignment() {
-        return roleAssignment;
+    public Set<PersonRoleAssignment> getRoleAssignments() {
+        return roleAssignments;
     }
 
-    public void setRoleAssignment(PersonRoleAssignment roleAssignment) {
-        this.roleAssignment = roleAssignment;
+    public void setRoleAssignments(Set<PersonRoleAssignment> roleAssignments) {
+        this.roleAssignments = roleAssignments;
     }
 
-    /** Application role; persisted in {@link PersonRoleAssignment} / {@link RepairRoleDefinition}. */
-    public PersonRepairRole getRepairRole() {
-        if (roleAssignment == null || roleAssignment.getRole() == null) {
-            return null;
+    /** Repair roles from {@link PersonRoleAssignment} / {@link RepairRoleDefinition}. */
+    public Set<PersonRepairRole> getRepairRoles() {
+        if (roleAssignments == null || roleAssignments.isEmpty()) {
+            return Set.of();
         }
-        return PersonRepairRole.valueOf(roleAssignment.getRole().getCode());
+        return roleAssignments.stream()
+                .map(PersonRoleAssignment::getRole)
+                .filter(Objects::nonNull)
+                .map(r -> PersonRepairRole.valueOf(r.getCode()))
+                .collect(Collectors.toCollection(() -> EnumSet.noneOf(PersonRepairRole.class)));
+    }
+
+    public boolean hasRepairRole(PersonRepairRole role) {
+        return getRepairRoles().contains(role);
+    }
+
+    /** Comma-separated role names for list views and nav. */
+    public String getRepairRolesLabel() {
+        if (roleAssignments == null || roleAssignments.isEmpty()) {
+            return "";
+        }
+        return getRepairRoles().stream()
+                .sorted(Comparator.comparing(Enum::name))
+                .map(Enum::name)
+                .collect(Collectors.joining(", "));
     }
 
     public String getFullName() {

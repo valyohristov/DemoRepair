@@ -11,15 +11,15 @@ import java.util.Optional;
 
 public interface PersonRepository extends JpaRepository<Person, Long> {
 
-    @EntityGraph(attributePaths = {"roleAssignment", "roleAssignment.role"})
+    @EntityGraph(attributePaths = {"roleAssignments", "roleAssignments.role"})
     @Query("SELECT p FROM Person p WHERE LOWER(TRIM(p.email)) = LOWER(TRIM(:email))")
     Optional<Person> findByEmailForAuth(@Param("email") String email);
 
-    @EntityGraph(attributePaths = {"roleAssignment", "roleAssignment.role"})
+    @EntityGraph(attributePaths = {"roleAssignments", "roleAssignments.role"})
     @Query("SELECT p FROM Person p WHERE p.id = :id")
     Optional<Person> findByIdWithRole(@Param("id") Long id);
 
-    @EntityGraph(attributePaths = {"roleAssignment", "roleAssignment.role"})
+    @EntityGraph(attributePaths = {"roleAssignments", "roleAssignments.role"})
     @Query("SELECT p FROM Person p ORDER BY p.id")
     List<Person> findAllOrderByIdWithRole();
 }

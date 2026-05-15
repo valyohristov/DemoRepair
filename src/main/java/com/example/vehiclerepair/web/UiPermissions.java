@@ -3,7 +3,7 @@ package com.example.vehiclerepair.web;
 import com.example.vehiclerepair.model.Person;
 import com.example.vehiclerepair.model.PersonRepairRole;
 
-/** Nav + coarse UI flags derived from repair role (see {@link com.example.vehiclerepair.service.RepairPermissionService}). */
+/** Nav + coarse UI flags derived from repair roles (see {@link com.example.vehiclerepair.service.RepairPermissionService}). */
 public final class UiPermissions {
 
     private final boolean registerVehicleForRepair;
@@ -30,12 +30,14 @@ public final class UiPermissions {
     }
 
     public static UiPermissions fromPerson(Person p) {
-        return switch (p.getRepairRole()) {
-            case VEHICLE_INTAKE -> new UiPermissions(true, false, false, false, false);
-            case REPAIR_COMPLETION_REPORTER -> new UiPermissions(false, false, true, false, false);
-            case REPAIR_ACCEPTOR -> new UiPermissions(false, false, false, true, false);
-            case ADMIN -> new UiPermissions(true, true, true, true, true);
-        };
+        boolean admin = p.hasRepairRole(PersonRepairRole.ADMIN);
+        return new UiPermissions(
+                p.hasRepairRole(PersonRepairRole.VEHICLE_INTAKE) || admin,
+                admin,
+                p.hasRepairRole(PersonRepairRole.REPAIR_COMPLETION_REPORTER) || admin,
+                p.hasRepairRole(PersonRepairRole.REPAIR_ACCEPTOR) || admin,
+                admin
+        );
     }
 
     public static UiPermissions anonymous() {
